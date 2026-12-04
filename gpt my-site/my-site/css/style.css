@@ -33,3 +33,15 @@ footer p { margin: 2px 0; }
 form label { display: block; margin: 12px 0 4px; font-weight: bold; }
 form input, form select { padding: 6px 8px; width: 100%; max-width: 320px; font-size: 14px; }
 form button { margin-top: 16px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+
+
+/* 8~9일차 미션 */
+#summary { font-size: 14px; color: #52606d; }
+#picked-text { font-size: 14px; }
+.course-table tbody tr { cursor: pointer; }
+.course-table tr.picked { background: #e8f5ee; }
+
+/* 10일차 미션 */
+#skill-form input { width: auto; max-width: none; }
+#skill-form button { margin-top: 0; padding: 6px 12px; }
+#skill-msg { color: #c0392b; font-size: 14px; min-height: 1.6em; }

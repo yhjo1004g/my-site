@@ -44,3 +44,20 @@ const renderTable = () => {
 };
 
 renderTable();
+
+// ---- 8일차: 요약 문장 (textContent) ----
+const summary = document.querySelector("#summary");
+summary.textContent = `개설 과목 ${courses.length}개 · 총 ${sumCredits(courses)}학점`;
+
+// ---- 9일차: 표 줄 클릭 (이벤트 위임) ----
+const area = document.querySelector("#area");
+const pickedText = document.querySelector("#picked-text");
+
+area.addEventListener("click", (e) => {
+  if (e.target.closest("form") !== null) return;   // 폼(버튼) 누른 건 건너뜀
+  const row = e.target.closest("tbody tr");         // 누른 칸이 속한 줄 찾기
+  if (row === null) return;                         // 머리글/합계 줄이면 무시
+  area.querySelectorAll("tbody tr").forEach((tr) => tr.classList.remove("picked"));
+  row.classList.add("picked");
+  pickedText.textContent = `고른 과목: ${row.dataset.title}`;
+});

@@ -1,0 +1,81 @@
+body {
+  font-family: "Noto Sans KR", sans-serif;
+  margin: 0;
+  color: #222;
+}
+header {
+  background: #2c3e50;
+  color: #fff;
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+header a {
+  color: #fff;
+}
+main {
+  display: flex;
+  gap: 24px;
+  padding: 16px 24px;
+  align-items: flex-start;
+}
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.courses {
+  flex: 2;
+}
+.cart {
+  flex: 1;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th, td {
+  border: 1px solid #ccc;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+th {
+  background: #f3f5f7;
+}
+.num {
+  text-align: right;
+}
+button {
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.cart ul {
+  padding-left: 18px;
+}
+.cart li {
+  margin: 6px 0;
+}
+.empty {
+  color: #999;
+}
+.full {
+  color: #999;
+}
+#message {
+  min-height: 24px;
+  margin: 8px 0 0;
+  font-weight: bold;
+}
+#message.error {
+  color: crimson;
+}
+#message.ok {
+  color: #0e7c66;
+}
