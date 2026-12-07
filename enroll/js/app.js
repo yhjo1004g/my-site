@@ -1,24 +1,48 @@
+const MAX_CREDIT = 18;
+const SAVE_KEY = "enrollCart";
+
+const state = {
+    cart: JSON.parse(localStorage.getItem(SAVE_KEY) ?? "[]"),
+    opened: false,
+    saving: false,
+};
+
 const courseBody = document.querySelector("#course-body");
-const panel = document.querySelector("#panel");
 const cartList = document.querySelector("#cart-list");
 const cartTotal = document.querySelector("#cart-total");
 const message = document.querySelector("#message");
+const failMode = document.querySelector("#fail-mode");
 
-const state = { cart: [] };
+const pickedCourses = () => courses.filter((c) => state.cart.includes(c.code));
+const sumCredits = (list) => list.reduce((acc, c) => acc + c.credit, 0);
+const isFull = (c) => c.enrolled >= c.capacity;
+
+const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(state.cart));
+
+function saveToServer(cart) {
+    const p = new Promise((resolve, reject) => {
+        setTimeout(() => {
+            if (failMode.checked) {
+                reject(new Error("서버에 저장하지 못했습니다"));
+                return;
+            }
+            resolve(cart);
+        }, 1000);
+    });
+    return p;
+}
 
 function renderCourses() {
     courseBody.innerHTML = courses
         .map((c) => {
-            const label = state.cart.includes(c.code) ? "담음" : "담기";
-            return `<tr>
+            const inCart = state.cart.includes(c.code);
+            const label = inCart ? "담음" : isFull(c) ? "마감" : "담기";
+            return `<tr class="${isFull(c) ? "full" : ""}">
                 <td>${c.title}</td>
-                <td>${c.credit}</td>
-                <td>${c.day}${c.start}${c.end}</td>
-                <td>${c.enrolled}/${c.capacity}</td>
-                <td>
-                <button data-code="${c.code}">${label}
-                </button>
-                </td>
+                <td class="num">${c.credit}</td>
+                <td>${c.day} ${c.start}-${c.end}</td>
+                <td class="num">${c.enrolled} / ${c.capacity}</td>
+                <td><button data-code="${c.code}" ${inCart || isFull(c) ? "disabled" : ""}>${label}</button></td>
             </tr>`;
         })
         .join("");
@@ -26,16 +50,10 @@ function renderCourses() {
 
 function renderCart() {
     const picked = courses.filter((c) => state.cart.includes(c.code));
-
-    cartList.innerHTML = picked
-        .map((c) => `<li>${c.title} (${c.credit}학점)</li>`)
-        .join("");
-
-    const total = picked.reduce((sum, c) => sum + c.credit, 0);
-    const n = state.cart.length;
-    cartTotal.textContent = n
-        ? `${n}과목  · ${total}학점`
-        : "담은 과목이 없습니다";
+    cartList.innerHTML = picked.length
+        ? picked.map((c) => `<li>${c.title} (${c.credit}학점) <button data-code="${c.code}">빼기</button></li>`).join("")
+        : `<li class="empty">담은 과목이 없습니다</li>`;
+    cartTotal.textContent = `${picked.length}과목 · ${sumCredits(picked)} / ${MAX_CREDIT}학점`;
 }
 
 function render() {
@@ -43,47 +61,96 @@ function render() {
     renderCart();
 }
 
-courseBody.addEventListener("click", (e) => {
-    const code = e.target.dataset.code;
-    if (!code) return;
-    const course = courses.find((c) => c.code === code);
-    const isFull = course.enrolled >= course.capacity;
-    console.log("마감?", isFull && "마감");
-    isFull && console.log(`${course.title}: 마감된 과목입니다`);
-    if (isFull) return;
-    if (state.cart.includes(code)) return;
-    state.cart = [...state.cart, code];
-    render();
-    message.textContent = `담았습니다: ${course.title}`;
-    setTimeout(() => {
-        message.textContent = "";
-    }, 2000);
-    
-});
- 
+let messageId;
 function showMessage(text, kind) {
   message.textContent = text;
   message.classList.remove("ok", "error");
   message.classList.add(kind);
-  setTimeout(() => { 
-    toast.textContent = "";
+  clearTimeout(messageId);
+  messageId = setTimeout(() => { 
+    message.textContent = "";
     }, 2000); 
 }
 
-nameBtn.addEventListener("click", () => {
-    const name = nameInput.value.trim();
-    saveLog.innerHTML = "";
-    addLog("1. 저장을 요청했다");
-    setTimeout(() => {
-        localStorage.setItem("userName", name);
-        showGreeting();
-        addLog("2. 1초 뒤: 저장되었습니다");
-    }, 1000);
-    addLog("3. 다음 줄: 기다리지 않고 바로 실행된다");
-    setTimeout(() => {
-        addLog("4. 0초 뒤: 함수가 끝난 다음");
-    }, 0);
-    addLog("5. 함수의 마지막 줄");
+courseBody.addEventListener("click", (e) => {
+    const code = e.target.dataset.code;
+    if (!code) return;
+    if (!state.opened) {
+        showMessage("아직 신청 기간이 아닙니다", "error");
+        return;
+    }
+    if (state.saving) return;
+    if (state.cart.includes(code)) return;
+    const course = courses.find((c) => c.code === code);
+    if (isFull(course)) return;
+    if (sumCredits(pickedCourses()) + course.credit > MAX_CREDIT) {
+        showMessage(`${MAX_CREDIT}학점을 넘을 수 없습니다`, "error");
+        return;
+    }
+    state.saving = true;
+    showMessage("저장 중...", "ok");
+    saveToServer([...state.cart, code])
+        .then((cart) => {
+            state.saving = false;
+            state.cart = cart;
+            save();
+            render();
+            showMessage(`담았습니다: ${course.title}`, "ok");
+        })
+        .catch((err) => {
+            state.saving = false;
+            showMessage(err.message, "error");
+        });
+});
+
+cartList.addEventListener("click", (e) => {
+    if (state.saving) return;
+    const code = e.target.dataset.code;
+    if (!code) return;
+    state.saving = true;
+    showMessage("저장 중...", "ok");
+    saveToServer(state.cart.filter((x) => x !== code))
+        .then((cart) => {
+            state.saving = false;
+            state.cart = cart;
+            save();
+            render();
+            showMessage("뺐습니다", "ok");
+        })
+        .catch((err) => {
+            state.saving = false;
+            showMessage(err.message, "error");
+        });
 });
 
 render();
+
+const countdown = document.querySelector("#countdown");
+let left = 3;
+countdown.textContent = `신청 시작까지 ${left}초`;
+const countdownId = setInterval(() => {
+    left = left - 1;
+    if (left > 0) {
+        countdown.textContent = `신청 시작까지 ${left}초`;
+        return;
+    }
+    clearInterval(countdownId);
+    countdown.textContent = "신청이 시작되었습니다";
+    state.opened = true;
+}, 1000);
+
+const p = new Promise((resolve, reject) => {
+    setTimeout(() => {
+        const ok = true;
+        if(ok) {
+            resolve("데이터 로드 성공");
+        } else {
+            reject(new Error("데이터 로드 실패"));
+        }
+    }, 1000);
+});
+
+p
+    .then((result) => console.log(result))
+    .catch((error) => console.error(error))
+    .finally(() => console.log("작업 종료"));
