@@ -87,6 +87,32 @@ button {
 .practice {
   display: block;
   margin-top: 12px;
-  font-size 13px;
+  font-size: 13px;
   color: #666;
+}
+.load-error {
+  color: crimson;
+  font-weight: bold;
+}
+.apply {
+  margin: 0 24px 24px;
+  padding: 12px 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.apply input {
+  padding: 6px 8px;
+  margin: 4px 6px 4px 0;
+}
+#addr-list li {
+  cursor: pointer;
+  margin: 4px 0;
+}
+.apply .ok {
+  color: #0e7c66;
+  font-weight: bold;
+}
+.apply .error {
+  color: crimson;
+  font-weight: bold;
 }
