@@ -116,3 +116,36 @@ button {
   color: crimson;
   font-weight: bold;
 }
+#search {
+  padding: 6px 8px;
+  margin: 0 0 8px;
+  width: 240px;
+}
+.clash {
+  color: #b35c00;
+  font-size: 12px;
+  font-weight: bold;
+}
+.week {
+  margin: 0 24px 16px;
+}
+#timetable {
+  display: flex;
+  gap: 8px;
+}
+.day {
+  flex: 1;
+  min-height: 90px;
+  padding: 6px;
+  background: #f3f5f7;
+}
+.day h3 {
+  margin: 0 0 6px;
+  text-align: center;
+}
+.slot {
+  margin-bottom: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  background: #e3eefa;
+}

@@ -14,6 +14,7 @@
     <section class="panel courses">
       <h2>개설 과목</h2>
       <p id="countdown"></p>
+      <input id="search" placeholder="과목 이름으로 찾기">
       <table>
         <thead>
           <tr><th>과목</th><th>학점</th><th>시간</th><th>신청 / 정원</th><th></th></tr>
@@ -32,6 +33,10 @@
         </label>
     </section>
   </main>
+  <section class="panel week">
+    <h2>내 시간표</h2>
+    <div id="timetable"></div>
+  </section>
   <section class="panel apply">
     <h2>신청서</h2>
     <form id="addr-form">
@@ -51,12 +56,12 @@
         <option value="post">정상 (200)</option>
         <option value="status/400">400</option>
         <option value="status/409">409</option>
-        <option value="status">e00</option>
+        <option value="status/500">500</option>
       </select>
     </label>
     <p id="apply-result"></p>
   </section>
-  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-// 수강신청 v1 (1단계 12일차)
 const MAX_CREDIT = 18;
 const SAVE_KEY = "enrollCart";
 
@@ -13,9 +12,12 @@ const state = {
   loading: true,
   loadError: "",
   address: "",
+  query: "",
 };
 
 const courseBody = document.querySelector("#course-body");
+const searchInput = document.querySelector("#search");
+const timetable = document.querySelector("#timetable");
 const cartList = document.querySelector("#cart-list");
 const cartTotal = document.querySelector("#cart-total");
 const message = document.querySelector("#message");
@@ -30,9 +32,38 @@ const applyDetail = document.querySelector("#apply-detail");
 const applyResult = document.querySelector("#apply-result");
 const postMode = document.querySelector("#post-mode");
 
+const slotItem = (c) =>
+  `<div class="slot">${c.start}-${c.end}<br>${c.title}</div>`;
+
 const pickedCourses = () => courses.filter((c) => state.cart.includes(c.code));
 const sumCredits = (list) => list.reduce((acc, c) => acc + c.credit, 0);
 const isFull = (c) => c.enrolled >= c.capacity;
+
+const toMinutes = (time) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+
+const isOverlap = (a, b) =>
+  a.day === b.day &&
+  toMinutes(a.start) < toMinutes(b.end) &&
+  toMinutes(b.start) < toMinutes(a.end);
+
+const byStart = (a, b) => toMinutes(a.start) - toMinutes(b.start);
+
+const clashWith = (course) => 
+  pickedCourses()
+    .filter((c) => c.code !== course.code)
+    .find((c) => isOverlap(c, course));
+
+const DAYS = ["월", "화", "수", "목", "금"];
+
+const groupByDay = (list) =>
+  list.reduce((acc, c) => {
+    if (!acc[c.day]) acc[c.day] = [];
+    acc[c.day].push(c);
+    return acc;
+  }, {});
 
 // 9. 저장: 바꿀 때마다 localStorage에
 const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(state.cart));
@@ -67,6 +98,7 @@ async function loadCourses() {
   }
 }
 
+
 const JUSO_URL = "https://business.juso.go.kr/addrlink/addrLinkApi.do";
 async function searchAddress(keyword) {
   const params = new URLSearchParams({
@@ -87,6 +119,7 @@ async function searchAddress(keyword) {
   }
   return juso;
 }
+
 // 표 안에 안내 한 줄: 칸 다섯 개를 하나로 합친다(colspan)
 const noticeRow = (text, kind) =>
   `<tr><td colspan="5" class="${kind}">${text}</td></tr>`;
@@ -105,10 +138,17 @@ function renderCourses() {
     courseBody.innerHTML = noticeRow("개설 과목이 없습니다", "empty");
     return;
   }
-  courseBody.innerHTML = courses
+  const shown = courses.filter((c) => c.title.includes(state.query));
+  if (shown.length === 0) {
+    courseBody.innerHTML = noticeRow("찾는 과목이 없습니다", "empty");
+    return;
+  }
+  courseBody.innerHTML = shown
     .map((c) => {
       const inCart = state.cart.includes(c.code);
       const label = inCart ? "담음" : isFull(c) ? "마감" : "담기";
+      const clash = !inCart && clashWith(c);
+      const tag = clash ? ` <span class="clash">겹침</span>` : ""; 
       return `<tr class="${isFull(c) ? "full" : ""}">
         <td>${c.title}</td>
         <td class="num">${c.credit}</td>
@@ -129,10 +169,29 @@ function renderCart() {
   cartTotal.textContent = `${picked.length}과목 · ${sumCredits(picked)} / ${MAX_CREDIT}학점`;
 }
 
+function renderTimetable() {
+  const picked = pickedCourses();
+  if (picked.length === 0) {
+    timetable.innerHTML = `<p class="empty">과목을 담으면 요일별로 보입니다</p>`;
+    return;
+  }
+  const byDay = groupByDay(picked);
+  timetable.innerHTML = DAYS.map((d) => {
+    const slots = (byDay[d] ?? [])
+      .sort(byStart)
+      .map(slotItem)
+      .join("");
+    return `<div class="day"><h3>${d}</h3>${slots}</div>`;
+  }).join("");
+}
+
 function render() {
   renderCourses();
   renderCart();
+  renderTimetable();
 }
+
+
 
 // 6. 안내 메시지: 바로 보여 주고, 지우는 일은 2초 뒤로 맡긴다 (11일차 따라 치기 10)
 let messageId;
@@ -160,6 +219,11 @@ courseBody.addEventListener("click", async (e) => {
   if (isFull(course)) return;
   if (sumCredits(pickedCourses()) + course.credit > MAX_CREDIT) {
     showMessage(`${MAX_CREDIT}학점을 넘을 수 없습니다`, "error");
+    return;
+  }
+  const clash = clashWith(course);
+  if (clash) {
+    showMessage(`시간이 겹칩니다: ${clash.title}`, "error");
     return;
   }
   state.saving = true;
@@ -198,48 +262,26 @@ cartList.addEventListener("click", async (e) => {
   }
 });
 
-render();
-loadCourses();
-
-// 신청 시작 카운트다운: 1초마다 줄이고, 0이 되면 멈춘다
-const countdown = document.querySelector("#countdown");
-let left = 3;
-countdown.textContent = `신청 시작까지 ${left}초`;
-const countdownId = setInterval(() => {
-  left = left - 1;
-  if (left > 0) {
-    countdown.textContent = `신청 시작까지 ${left}초`;
-    return;
-  }
-  clearInterval(countdownId);
-  countdown.textContent = "신청이 시작되었습니다";
-  state.opened = true;
-}, 1000);
-
-
-// … 빼기 함수 아래, 맨 아래 render(); 위에
-// 주소 한 줄: 누르면 고른다 (2-4)
 const addrItem = (a) =>
   `<li data-addr="${a.roadAddr}">${a.zipNo} ${a.roadAddr}</li>`;
- 
-// 주소 찾기: 검색어로 목록을 받아 그린다
+
 async function findAddress() {
-  addrList.innerHTML = '<li class="empty">찾는 중…</li>';
+  addrList.innerHTML = `<li class="empty">찾는 중...</li>`;
   try {
     const list = await searchAddress(addrKeyword.value.trim());
     addrList.innerHTML = list.length
       ? list.map(addrItem).join("")
-      : '<li class="empty">찾는 주소가 없습니다</li>';
+      : `<li class="empty">찾는 주소가 없습니다</li>`;
   } catch (err) {
     addrList.innerHTML = `<li class="error">${err.message}</li>`;
   }
 }
- 
-// Enter · 주소 찾기 버튼: 새로고침을 막고 찾는다
+
 addrForm.addEventListener("submit", (e) => {
   e.preventDefault();
   findAddress();
 });
+
 
 let findId;
 addrKeyword.addEventListener("input", () => {
@@ -262,6 +304,12 @@ function showApply(text, kind) {
   applyResult.classList.add(kind);
 }
 
+const FAIL_TEXT = {
+  400: "보낸 내용이 올바르지 않습니다",
+  409: "이미 신청했습니다",
+  500: "서버에 문제가 생겼습니다. 잠시 뒤 다시 보내 주세요",
+};
+
 applyForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (state.cart.length === 0 || !state.address) {
@@ -270,12 +318,12 @@ applyForm.addEventListener("submit", async (e) => {
   }
   const form = {
     name: applyName.value.trim(),
-    address: `${state.address} ${applyDetail.value.trim()}`.trim(),
-    courses: state.cart,
+    address:`${state.address} ${applyDetail.value.trim()}`.trim(),
+    courses:state.cart,
   };
   showApply("보내는 중...", "ok");
   try {
-    const response = await fetch("https://httpbin.org/${postMove.value}", {
+    const response = await fetch(`https://httpbin.org/${postMode.value}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
@@ -293,8 +341,26 @@ applyForm.addEventListener("submit", async (e) => {
   }
 });
 
-const FAIL_TEXT = {
-  400: "보낸 내용이 올바르지 않습니다",
-  409: "이미 신청했습니다",
-  500: "서버에 문제가 생겼습니다. 잠시 뒤 다시 보내 주세요",
-};
+render();
+loadCourses();
+
+// 신청 시작 카운트다운: 1초마다 줄이고, 0이 되면 멈춘다
+const countdown = document.querySelector("#countdown");
+let left = 3;
+countdown.textContent = `신청 시작까지 ${left}초`;
+const countdownId = setInterval(() => {
+  left = left - 1;
+  if (left > 0) {
+    countdown.textContent = `신청 시작까지 ${left}초`;
+    return;
+  }
+  clearInterval(countdownId);
+  countdown.textContent = "신청이 시작되었습니다";
+  state.opened = true;
+}, 1000);
+
+searchInput.addEventListener("input", () => {
+  state.query = searchInput.value.trim();
+  renderCourses();
+});
+
